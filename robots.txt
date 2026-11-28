@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /studio-login.html
 Disallow: /studio-inbox.html
-Sitemap: https://bhuvana-bridal-studio.github.io/sitemap.xml
+Sitemap: https://bhuvana-bridal-studio.github.io/sitemap-pages.xml
