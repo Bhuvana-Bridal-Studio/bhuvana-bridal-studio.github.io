@@ -446,8 +446,8 @@
           alert('New passwords do not match!');
           return;
         }
-        if (n1.length < 12) {
-          alert('New password must be at least 12 characters.');
+        if (n1.length < 8) {
+          alert('New password must be at least 8 characters.');
           return;
         }
 

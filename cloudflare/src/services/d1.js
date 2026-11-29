@@ -542,8 +542,8 @@ export class D1Service {
 
   static async updateOwnerPassword(env, ownerId, currentPassword, newPassword, currentToken) {
     if (!env.DB) throw new Error('D1 database is unavailable');
-    if (typeof newPassword !== 'string' || newPassword.length < 12) {
-      throw new Error('New password must be at least 12 characters');
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      throw new Error('New password must be at least 8 characters');
     }
     const owner = await env.DB.prepare('SELECT id, password_hash, salt FROM owners WHERE id = ?').bind(ownerId).first();
     if (!owner || !await verifyPassword(currentPassword, owner.password_hash, owner.salt)) {
