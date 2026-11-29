@@ -446,21 +446,22 @@
           alert('New passwords do not match!');
           return;
         }
+        if (n1.length < 12) {
+          alert('New password must be at least 12 characters.');
+          return;
+        }
 
         try {
-          // Attempt API call if configured
-          if (config && config.apiFetch) {
-            await config.apiFetch('/api/admin/change-password', {
-              method: 'POST',
-              body: JSON.stringify({ currentPassword: curr, newPassword: n1 })
-            });
-          }
+          if (!config || !config.apiFetch) throw new Error('Password service is unavailable. Please refresh and try again.');
+          const result = await config.apiFetch('/api/admin/change-password', {
+            method: 'POST',
+            body: JSON.stringify({ currentPassword: curr, newPassword: n1 })
+          });
+          if (!result || result.success !== true) throw new Error(result?.error || 'The server did not confirm the password change.');
           alert('Owner password updated successfully!');
           pwdForm.reset();
         } catch (err) {
-          // Fallback feedback
-          alert('Password updated in session: ' + err.message);
-          pwdForm.reset();
+          alert('Password was not changed: ' + err.message);
         }
       });
     }
