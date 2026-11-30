@@ -11,11 +11,13 @@ export class D1Service {
   static async deleteExpiredBookings(env, now = new Date()) {
     if (!env.DB) throw new Error('D1 database is unavailable');
     const cutoff = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString();
+    const nowIso = now.toISOString();
     let deleted = 0;
     while (true) {
       const { results = [] } = await env.DB.prepare(`SELECT id, booking_ref FROM bookings
-        WHERE booking_status != 'draft' AND COALESCE(submitted_at, created_at) < ?
-        ORDER BY COALESCE(submitted_at, created_at) LIMIT 50`).bind(cutoff).all();
+        WHERE (booking_status = 'draft' AND COALESCE(reservation_expires_at, created_at) < ?)
+           OR (booking_status != 'draft' AND COALESCE(submitted_at, created_at) < ?)
+        ORDER BY COALESCE(submitted_at, reservation_expires_at, created_at) LIMIT 50`).bind(nowIso, cutoff).all();
       if (!results.length) break;
       const refs = results.map(row => row.booking_ref);
       const placeholders = refs.map(() => '?').join(',');

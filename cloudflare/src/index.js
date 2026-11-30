@@ -41,9 +41,9 @@ export default {
   async scheduled(controller, env) {
     try {
       const result = await D1Service.deleteExpiredBookings(env, new Date(controller.scheduledTime));
-      console.log(`[Retention] Deleted ${result.deleted} booking record(s) older than cutoff ${result.cutoff}.`);
+      console.log(`[Retention] Deleted ${result.deleted} expired booking record(s) (submitted booking cutoff ${result.cutoff}).`);
     } catch (err) {
-      console.error('[Retention] Scheduled 60-day cleanup failed.', err);
+      console.error('[Retention] Scheduled booking cleanup failed.', err);
       throw err;
     }
   },
