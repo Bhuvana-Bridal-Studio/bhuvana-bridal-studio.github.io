@@ -31,9 +31,7 @@
 
   // Calendar State
   let calCurrentDate = new Date();
-  let blockedDatesCache = [
-    { date: '2026-11-25', reason: 'Studio Maintenance' }
-  ];
+  let blockedDatesCache = [];
 
   // Services State
   let servicesCache = [];
@@ -59,6 +57,8 @@
     await initServicesCatalog();
     await loadMetrics();
     await loadBookings();
+    try { await loadBlockedDates(); }
+    catch (err) { blockedDatesCache = []; console.warn('[Calendar] Blocked dates could not be loaded:', err); }
     renderOverview();
     renderCalendar();
     renderCustomers();
@@ -312,16 +312,23 @@
       cancelBlockBtn.addEventListener('click', () => { blockModal.style.display = 'none'; });
     }
     if (blockForm && blockModal) {
-      blockForm.addEventListener('submit', (e) => {
+      blockForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const dateVal = document.getElementById('block-date-val').value;
         const reasonVal = document.getElementById('block-reason-val').value.trim();
         if (dateVal && reasonVal) {
-          blockedDatesCache.push({ date: dateVal, reason: reasonVal });
-          blockModal.style.display = 'none';
-          blockForm.reset();
-          renderCalendar();
-          alert(`Date ${dateVal} blocked: "${reasonVal}"`);
+          const submit = blockForm.querySelector('[type="submit"]');
+          submit.disabled = true;
+          try {
+            await config.apiFetch('/api/admin/blocked-dates', { method: 'POST', body: JSON.stringify({ date: dateVal, reason: reasonVal }) });
+            await loadBlockedDates();
+            blockModal.style.display = 'none';
+            blockForm.reset();
+            renderCalendar();
+            alert(`Date ${dateVal} blocked: "${reasonVal}"`);
+          } catch (err) {
+            alert(`Could not block this date: ${err.message}`);
+          } finally { submit.disabled = false; }
         }
       });
     }
@@ -682,6 +689,11 @@
     grid.innerHTML = html;
   }
 
+  async function loadBlockedDates() {
+    const result = await config.apiFetch('/api/blocked-dates', { cache: 'no-store' });
+    blockedDatesCache = Array.isArray(result.blockedDates) ? result.blockedDates : [];
+  }
+
   // ==========================================
   // SECTION 4: CUSTOMERS DIRECTORY
   // ==========================================
@@ -936,6 +948,63 @@
     ['footer.description', 'Footer · Studio description', 'Bridal makeup artist & designer blouse studio by Bhuvaneshwari.\nErumbalai, Steel Plant & nearby areas, Salem, Tamil Nadu.']
   ];
 
+  const aboutContentFields = [
+    ['home.about.eyebrow', 'Homepage About · Eyebrow', 'The Studio & Artistry'],
+    ['home.about.title', 'Homepage About · Title', "About Bhuvana's Bridal Studio"],
+    ['home.about.photo-caption', 'Homepage About · Photo caption', 'ⓘ Sample Portrait · Illustrative sample of artist studio space'],
+    ['home.about.heading', 'Homepage About · Heading', 'Crafting Auspicious Looks with Care & Precision'],
+    ['home.about.paragraph1', 'Homepage About · Paragraph 1', "Based in Salem (Erumbalai, Steel Plant and surrounding areas), Bhuvana's Bridal Studio was founded by Bhuvaneshwari with a passion for bringing out every bride's authentic radiance."],
+    ['home.about.paragraph2', 'Homepage About · Paragraph 2', 'We believe bridal styling should feel comfortable, honor auspicious Tamil traditions, and stay flawless through hours of ceremony rituals and photographic flash. Together with our custom blouse tailoring and Aari embroidery services, we offer brides a complete one-stop sanctuary for their wedding attire and makeover.'],
+    ['about.page.eyebrow', 'About page · Eyebrow', 'The Studio & Artistry'],
+    ['about.page.title', 'About page · Title', "About Bhuvana's Bridal Studio"],
+    ['about.page.photo-caption', 'About page · Photo caption', 'ⓘ Sample Portrait · Illustrative sample representing artist studio setting'],
+    ['about.page.heading', 'About page · Heading', 'Crafting Sacred Elegance in Salem'],
+    ['about.page.paragraph1', 'About page · Paragraph 1', "Located in Salem, Tamil Nadu (serving Erumbalai, Steel Plant Road and nearby areas), Bhuvana's Bridal Studio was established by bridal artist Bhuvaneshwari."],
+    ['about.page.paragraph2', 'About page · Paragraph 2', 'We are dedicated to providing brides and families with an authentic, calm, and professional styling sanctuary. Our philosophy centers on honoring auspicious South Indian customs while tailoring finishes that feel comfortable on the skin and look luminous under natural sunlight, video cameras, and high-intensity flash.'],
+    ['about.page.paragraph3', 'About page · Paragraph 3', 'In addition to complete bridal makeover and mehndi artistry, our second division—Designer Blouse Studio—provides custom blouse design blueprints, master tailoring, and handcrafted Aari needle embroidery. This dual-division structure allows brides to coordinate their saree blouse patterns, draping, and makeup under one unified creative direction.']
+  ];
+
+  const contentImageFields = {
+    speciality: [
+      ['home.specialities.bridal.image', 'Bridal & Beauty Studio photo', 'images/demo/package-bridal.jpg'],
+      ['home.specialities.blouse.image', 'Designer Blouse Studio photo', 'images/demo/portfolio-draping.jpg']
+    ],
+    about: [['about.photo', 'Owner portrait', 'images/demo/artist-portrait.jpg']]
+  };
+
+  function renderContentImageEditors(container, entries, saved) {
+    if (!container) return;
+    container.innerHTML = entries.map(([key, label, fallback]) => `
+      <form class="content-editor-row" data-content-image-form="${escapeHtml(key)}">
+        <label>${escapeHtml(label)}</label>
+        <img data-image-preview src="${escapeHtml(saved[key] || fallback)}" alt="${escapeHtml(label)} preview" style="display:block;width:min(100%,18rem);height:auto;max-height:15rem;object-fit:contain;border:1px solid var(--border);border-radius:10px;margin:.5rem 0;">
+        <input class="login-form-input" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <button type="submit" class="dash-btn dash-btn-primary">Upload Photo</button>
+      </form>`).join('');
+    container.querySelectorAll('[data-content-image-form]').forEach(form => {
+      const input = form.querySelector('input[type="file"]');
+      const preview = form.querySelector('[data-image-preview]');
+      input.addEventListener('change', () => { if (input.files?.[0]) preview.src = URL.createObjectURL(input.files[0]); });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const file = input.files?.[0];
+        if (!file) return;
+        const button = form.querySelector('button');
+        button.disabled = true;
+        const body = new FormData();
+        body.append('key', form.dataset.contentImageForm);
+        body.append('file', file);
+        try {
+          const result = await config.apiFetch('/api/admin/content/image', { method: 'POST', body });
+          preview.src = result.value;
+          button.textContent = 'Uploaded';
+          input.value = '';
+        } catch (err) { alert(`Photo could not be uploaded: ${err.message}`); }
+        finally { button.disabled = false; setTimeout(() => { button.textContent = 'Upload Photo'; }, 1600); }
+      });
+    });
+  }
+
   async function loadManagedContent() {
     const list = document.getElementById('content-editor-list');
     if (!list) return;
@@ -958,6 +1027,24 @@
         catch (err) { alert(`Content could not be saved: ${err.message}`); }
         finally { button.disabled = false; setTimeout(() => { button.textContent = 'Save'; }, 1600); }
       }));
+      const aboutList = document.getElementById('about-editor-list');
+      if (aboutList) {
+        aboutList.innerHTML = '<div id="about-image-editor-list"></div>' + aboutContentFields.map(([key, label, fallback]) => `
+          <form class="content-editor-row" data-content-form="${escapeHtml(key)}">
+            <label for="content-${escapeHtml(key)}">${escapeHtml(label)}</label>
+            <textarea id="content-${escapeHtml(key)}" class="login-form-input" maxlength="2000" rows="3">${escapeHtml(saved[key] ?? fallback)}</textarea>
+            <button type="submit" class="dash-btn dash-btn-primary">Save</button>
+          </form>`).join('');
+        aboutList.querySelectorAll('[data-content-form]').forEach(form => form.addEventListener('submit', async event => {
+          event.preventDefault();
+          const button = form.querySelector('button'); button.disabled = true;
+          try { await config.apiFetch('/api/admin/content', { method: 'PUT', body: JSON.stringify({ key: form.dataset.contentForm, value: form.querySelector('textarea').value }) }); button.textContent = 'Saved'; }
+          catch (err) { alert(`About content could not be saved: ${err.message}`); }
+          finally { button.disabled = false; setTimeout(() => { button.textContent = 'Save'; }, 1600); }
+        }));
+      }
+      renderContentImageEditors(document.getElementById('speciality-image-editor-list'), contentImageFields.speciality, saved);
+      renderContentImageEditors(document.getElementById('about-image-editor-list'), contentImageFields.about, saved);
     } catch (err) {
       list.textContent = `Website content management unavailable: ${err.message}`;
     }

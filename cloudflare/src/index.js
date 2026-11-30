@@ -32,7 +32,8 @@ import {
   handleWhatsAppWebhookPost
 } from './routes/whatsapp.js';
 import { handlePublicGallery, handleOwnerGalleryList, handleOwnerGalleryUpload, handleOwnerGalleryDelete, handleOwnerGalleryArrangement } from './routes/gallery.js';
-import { handlePublicContent, handleOwnerContent } from './routes/content.js';
+import { handlePublicContent, handleOwnerContent, handleOwnerContentImageUpload } from './routes/content.js';
+import { handlePublicBlockedDates, handleOwnerBlockedDates } from './routes/blocked-dates.js';
 import { handlePublicServices, handleOwnerServices, handleOwnerServiceSave, handleOwnerServiceDelete, handleOwnerServiceImageUpload } from './routes/services.js';
 import { D1Service } from './services/d1.js';
 
@@ -75,6 +76,7 @@ export default {
 
       if (path === '/api/gallery' && method === 'GET') return await handlePublicGallery(request, env);
       if (path === '/api/content' && method === 'GET') return await handlePublicContent(request, env);
+      if (path === '/api/blocked-dates' && method === 'GET') return await handlePublicBlockedDates(request, env);
       if (path === '/api/services' && method === 'GET') return await handlePublicServices(request, env);
 
       // -------------------------------------------------------------
@@ -141,6 +143,8 @@ export default {
         if (path === '/api/admin/gallery/photo' && method === 'DELETE') return await handleOwnerGalleryDelete(request, env, auth);
         if (path === '/api/admin/gallery/arrangement' && method === 'PUT') return await handleOwnerGalleryArrangement(request, env, auth);
         if (path === '/api/admin/content' && ['GET', 'PUT'].includes(method)) return await handleOwnerContent(request, env, auth);
+        if (path === '/api/admin/content/image' && method === 'POST') return await handleOwnerContentImageUpload(request, env, auth);
+        if (path === '/api/admin/blocked-dates' && ['GET', 'POST'].includes(method)) return await handleOwnerBlockedDates(request, env, auth);
         if (path === '/api/admin/services' && method === 'GET') return await handleOwnerServices(request, env, auth);
         const serviceImageMatch = path.match(/^\/api\/admin\/services\/([a-z0-9-]+)\/image$/i);
         if (serviceImageMatch && method === 'POST') return await handleOwnerServiceImageUpload(request, env, serviceImageMatch[1]);

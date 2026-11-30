@@ -82,6 +82,10 @@
         <span class="nav-icon">✏️</span>
         <span>Website Content</span>
       </button>
+      <button class="dash-nav-btn" data-section="about">
+        <span class="nav-icon">📝</span>
+        <span>About Page</span>
+      </button>
       <button class="dash-nav-btn" data-section="gallery">
         <span class="nav-icon">🖼️</span>
         <span>Gallery</span>
@@ -393,6 +397,15 @@
         <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.85rem;color:var(--burgundy);">Website Content</h2>
         <p style="color:var(--muted);">Edit the marked headings and descriptions shown on the public website. Saved text appears there through the Worker API.</p>
         <div id="content-editor-list" class="content-editor-list" aria-live="polite">Loading editable website text…</div>
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:var(--burgundy);margin-top:2rem;">Our Studio Specialities Photos</h3>
+        <p style="color:var(--muted);">Upload the photos for the two speciality cards on the customer homepage. Photos are stored as uploaded.</p>
+        <div id="speciality-image-editor-list" class="content-editor-list" aria-live="polite"></div>
+      </section>
+
+      <section id="section-about" class="dash-section">
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.85rem;color:var(--burgundy);">About Page</h2>
+        <p style="color:var(--muted);">Update the owner portrait and About copy shown on the customer website.</p>
+        <div id="about-editor-list" class="content-editor-list" aria-live="polite">Loading About content…</div>
       </section>
 
       <!-- ========================================================================= -->
@@ -711,7 +724,7 @@
         </div>
         <div class="login-form-group">
           <label for="block-reason-val">Reason for Blocking</label>
-          <input type="text" id="block-reason-val" class="login-form-input" placeholder="e.g. Studio Maintenance / Family Event" required>
+          <input type="text" id="block-reason-val" class="login-form-input" maxlength="200" placeholder="e.g. Studio Maintenance / Family Event" required>
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
           <button class="dash-btn dash-btn-outline" id="btn-cancel-block" type="button">Cancel</button>

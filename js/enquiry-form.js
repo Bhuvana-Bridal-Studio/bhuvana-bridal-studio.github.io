@@ -11,6 +11,16 @@
 
     const store = window.BBS_STORE;
     const config = window.BBS_CONFIG;
+    let blockedDates = [];
+    let blockedDatesLoad = null;
+    const loadBlockedDates = () => {
+      if (!blockedDatesLoad) {
+        blockedDatesLoad = config?.apiFetch
+          ? config.apiFetch('/api/blocked-dates', { cache: 'no-store' }).then(result => { blockedDates = result.blockedDates || []; }).catch(() => {})
+          : Promise.resolve();
+      }
+      return blockedDatesLoad;
+    };
 
     let currentStep = 1;
     let uploadedImages = []; // Array of { name, dataUrl, size }
@@ -345,11 +355,23 @@
 
       const eventTimeInput = f2.elements.eventTime;
       const timeOfDaySelect = document.getElementById('e-time-period');
+      const dateField = f2.elements.eventDate;
+      const showBlockedDateReason = async () => {
+        await loadBlockedDates();
+        const errSpan = dateField.closest('.form-group')?.querySelector('.err-msg');
+        const blocked = blockedDates.find(item => item.date === dateField.value);
+        if (errSpan) errSpan.textContent = blocked
+          ? `This date is blocked by the owner because: ${blocked.reason}. Please choose another date.`
+          : (errSpan.textContent.startsWith('This date is blocked by the owner') ? '' : errSpan.textContent);
+        return Boolean(blocked);
+      };
+      dateField.addEventListener('change', showBlockedDateReason);
+      dateField.addEventListener('input', showBlockedDateReason);
       timeOfDaySelect.addEventListener('change', () => {
         eventTimeInput.value = timeOfDaySelect.value;
       });
 
-      f2.addEventListener('submit', function (e) {
+      f2.addEventListener('submit', async function (e) {
         e.preventDefault();
         let ok = true;
         let firstInvalid = null;
@@ -365,7 +387,8 @@
         };
 
         const eDateVal = f2.elements.eventDate.value;
-        setErr(f2.elements.eventDate, eDateVal ? '' : 'Please select your celebration date.');
+        const isBlocked = await showBlockedDateReason();
+        setErr(f2.elements.eventDate, isBlocked ? `This date is blocked by the owner because: ${blockedDates.find(item => item.date === eDateVal)?.reason}. Please choose another date.` : (eDateVal ? '' : 'Please select your celebration date.'));
         const timing = eventTimeInput.value;
         const timingError = eventTimeInput.closest('.form-group')?.querySelector('.err-msg');
         if (timingError) timingError.textContent = timing ? '' : 'Choose a time of day.';

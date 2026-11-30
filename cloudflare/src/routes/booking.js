@@ -6,6 +6,11 @@ import { CloudinaryService } from '../services/cloudinary.js';
 import { D1Service } from '../services/d1.js';
 import { FCMService } from '../services/fcm.js';
 import { sha256 } from '../utils/security.js';
+import { findBlockedDate } from './blocked-dates.js';
+
+function blockedDateResponse(request, env, blocked) {
+  return errorResponse(request, env, `This date is blocked by the owner because: ${blocked.reason}. Please choose another date.`, 409, 'DATE_BLOCKED', { date: blocked.date, reason: blocked.reason });
+}
 
 export async function handleReserveBooking(request, env) {
   try {
@@ -22,6 +27,9 @@ export async function handleReserveBooking(request, env) {
     if (!validation.valid) {
       return errorResponse(request, env, validation.errors.join('; '), 400, 'VALIDATION_FAILED');
     }
+
+    const blocked = await findBlockedDate(env, validation.sanitized.event_date);
+    if (blocked) return blockedDateResponse(request, env, blocked);
 
     const reservation = await D1Service.reserveBooking(env, {
       customerName: validation.sanitized.customer_name,
@@ -85,6 +93,9 @@ export async function handleSubmitBooking(request, env) {
       return errorResponse(request, env, customerValidation.errors.join('; '), 400, 'VALIDATION_FAILED');
     }
     const safeCustomer = customerValidation.sanitized;
+
+    const blocked = await findBlockedDate(env, safeCustomer.event_date);
+    if (blocked) return blockedDateResponse(request, env, blocked);
 
     const existing = await D1Service.getBookingByRef(env, bookingRef);
     if (existing) {
